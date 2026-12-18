@@ -6,12 +6,41 @@
       "$code": {
         ".read": "auth != null",
         ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
-        "players": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
-        "words": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
-        "play": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
-        "hist": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
-        "assign": { "$r": { "$uid": { ".write": "auth != null && auth.uid === $uid" } } },
-        "turn": { ".write": "auth != null" }
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "words": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "play": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "hist": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "assign": {
+          "$r": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
+          }
+        },
+        "turn": {
+          ".write": "auth != null"
+        },
+        "react": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
       }
     }
   }

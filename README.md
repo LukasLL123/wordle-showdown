@@ -11,6 +11,17 @@ Et Kahoot-agtigt Wordle-partyspil til nytår. Tv'et er fælles skærm, og alle s
 5. Værten trykker **Start nedtælling**. Efter en fælles nedtælling spiller alle samtidig.
 6. Resultaterne vises på tv'et. Tryk **Ny runde** for at spille igen. Den samlede stilling tælles med.
 
+## Det sjove ekstra
+
+- **Lyd på tv'et:** Musik til lobbyen og spillet plus lydeffekter. Al lyd laves i browseren (`sound.js`), så der er ingen lydfiler. Knappen nederst til højre slår lyden til og fra.
+- **Avatarer:** Hver spiller vælger en emoji, når de går ind.
+- **Uddeling med gave:** Tv'et viser, hvem der giver sit ord til hvem.
+- **Live-nyheder:** Tv'et viser bannere som "Emma knækkede Lukas' ord på 2 gæt!" eller "Oliver er på sidste forsøg!".
+- **Reaktioner:** Spillere, der venter, kan sende emojis, som flyver hen over tv'et.
+- **Dramatisk afsløring:** Resultaterne afsløres fra sidstepladsen og op, med trommehvirvel, podie og fyrværkeri. Telefonerne venter med at vise placeringen, til tv'et har afsløret den.
+- **Priser:** Lynet, Heldig, Skarpskytten, Kæmperen, Sadisten og Sneglen.
+- **Nedtælling til nytår:** Tv'et viser tiden til midnat det sidste døgn, tæller de sidste 10 sekunder ned og fejrer med fyrværkeri. Prøv det ved at tilføje `?nytaar=20` til adressen (så er der "nytår" om 20 sekunder).
+
 ## Point
 
 - Alle starter på 1000 point.
@@ -23,6 +34,7 @@ Et Kahoot-agtigt Wordle-partyspil til nytår. Tv'et er fælles skærm, og alle s
 | Fil | Hvad |
 |---|---|
 | `index.html` | Hele spillet (tv-skærm og telefon) |
+| `sound.js` | Musik og lydeffekter (Web Audio) |
 | `config.js` | Firebase-konfigurationen |
 | `words.js` | ~9.400 danske ord på 5 bogstaver, udledt af [Stavekontrolden](http://www.stavekontrolden.dk) (GPL/LGPL/MPL) |
 | `vendor.js` | Firebase SDK 13.4.0 og qrcode-generator, samlet i én fil |
