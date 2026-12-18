@@ -1,14 +1,13 @@
-// Firebase-opsætning til Wordle Showdown.
-// Find værdierne i Firebase: tandhjulet → Project settings → General → Your apps → din web-app.
-// Erstat hele objektet herunder med det, Firebase viser (firebaseConfig = { ... }).
-// Husk at "databaseURL" skal være med. Står den ikke der, så kopiér adressen fra Realtime Database-siden.
+// Firebase-opsætning til Wordle Showdown (projekt: wordle-showdown-lukas-56b85).
+// Web-konfigurationen er ikke hemmelig: adgangen styres af reglerne i database.rules.json.
+// databaseURL forudsætter, at Realtime Database er oprettet i Belgium (europe-west1).
 
 export const firebaseConfig = {
-  apiKey: "INDSÆT_HER",
-  authDomain: "INDSÆT_HER",
-  databaseURL: "INDSÆT_HER",
-  projectId: "INDSÆT_HER",
-  storageBucket: "INDSÆT_HER",
-  messagingSenderId: "INDSÆT_HER",
-  appId: "INDSÆT_HER"
+  apiKey: "AIzaSyDgwGi-Dr7DLz6doFT6nixzjblATl6PycM",
+  authDomain: "wordle-showdown-lukas-56b85.firebaseapp.com",
+  databaseURL: "https://wordle-showdown-lukas-56b85-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "wordle-showdown-lukas-56b85",
+  storageBucket: "wordle-showdown-lukas-56b85.firebasestorage.app",
+  messagingSenderId: "1077786380147",
+  appId: "1:1077786380147:web:0acc655765ceeca1d52706"
 };
