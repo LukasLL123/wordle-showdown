@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Wordle Showdown</title>
+<meta name="theme-color" content="#120f22">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120f22;--s1:#1d1934;--s2:#2b2650;--ink:#f6f3ff;--mut:#aaa3cc;--pink:#ff4f8b;--gold:#ffc94d;--g:#2fb86b;--y:#e5ad2a;--b:#3a3656;--line:#3a3463;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+input,select{font:inherit;color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.05}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Layout */
+#app{min-height:100dvh;display:flex;flex-direction:column}
+.ph{width:100%;max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column;gap:16px}
+.center{justify-content:center;text-align:center}
+.brand{font-weight:900;font-size:15px;letter-spacing:.02em;color:var(--gold);display:flex;align-items:center;gap:8px}
+.brand i{display:inline-grid;grid-template-columns:repeat(3,7px);gap:2px}
+.brand i b{width:7px;height:7px;border-radius:2px;background:var(--g)}.brand i b:nth-child(2){background:var(--y)}.brand i b:nth-child(3){background:var(--b)}
+.big{font-size:clamp(30px,8vw,44px);font-weight:900}
+.mut{color:var(--mut)}
+.card{background:var(--s1);border-radius:18px;padding:18px}
+.btn{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--pink);color:#fff;font-weight:700;font-size:19px;padding:12px 18px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:var(--s2);color:var(--ink)}
+.btn.small{min-height:44px;font-size:16px;width:auto;display:inline-block}
+.btn:focus-visible,.key:focus-visible,.pick:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.field{width:100%;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:10px 16px;font-size:22px;font-weight:700}
+.field:focus{outline:none;border-color:var(--gold)}
+.wordin{text-align:center;letter-spacing:.35em;text-transform:uppercase;font-size:34px;padding-left:.35em}
+.err{color:#ff8fae;min-height:1.4em;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--s2);border-radius:99px;padding:6px 14px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip.off{opacity:.45}
+.chip.done{background:var(--g);color:#fff}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--g)}
+.off .dot{background:var(--mut)}
+.x{background:none;color:inherit;opacity:.6;font-size:18px;line-height:1;padding:0 0 0 4px}
+.pick{display:block;width:100%;text-align:left;background:var(--s2);border-radius:14px;padding:16px 18px;font-size:21px;font-weight:700;min-height:60px}
+.pick:active{background:var(--pink)}
+.secret{display:inline-block;background:var(--gold);color:#1a1300;border-radius:10px;padding:2px 12px;font-weight:900;letter-spacing:.15em}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-150%);visibility:hidden;background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:12px;transition:transform .2s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+
+/* Wordle board */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stat{text-align:right}
+.stat b{display:block;font-size:26px;font-weight:900;color:var(--gold);line-height:1}
+.stat span{font-size:13px;color:var(--mut)}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px,48dvh);margin:0 auto}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.row.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tile{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:8px;font-weight:900;font-size:clamp(22px,7vw,32px);text-transform:uppercase}
+.tile.f{border-color:var(--mut)}
+.tile.g,.tile.y,.tile.b{border-color:transparent;color:#fff}
+.tile.g{background:var(--g)}.tile.y{background:var(--y)}.tile.b{background:var(--b)}
+.tile.pop{animation:pop .25s}
+@keyframes pop{50%{transform:scale(1.08)}}
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:auto;user-select:none}
+.kr{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.kr.last{grid-template-columns:1.7fr repeat(7,1fr) 1.7fr}
+.key{height:54px;border-radius:7px;background:#4a4570;font-weight:700;font-size:17px;padding:0;text-transform:uppercase}
+.key.g{background:var(--g)}.key.y{background:var(--y)}.key.b{background:#24213a;color:#77729a}
+.key.wide{font-size:13px}
+.over{position:fixed;inset:0;background:rgba(18,15,34,.94);display:grid;place-items:center;z-index:40;text-align:center}
+.over .n{font-size:min(45vw,320px);font-weight:900;color:var(--gold);line-height:1}
+.over .l{font-size:clamp(20px,3vw,40px);font-weight:700}
+
+/* TV */
+body.tv{font-size:clamp(16px,1.35vw,30px)}
+.tvw{flex:1;display:flex;flex-direction:column;padding:2.2vw 3vw;gap:2vw}
+.tvh{display:flex;justify-content:space-between;align-items:center;gap:2vw}
+.tvh .brand{font-size:1.4em}
+.tvh .code{font-size:1.3em;font-weight:900;letter-spacing:.12em}
+.tvt{font-size:clamp(34px,4.6vw,96px);font-weight:900}
+.tvs{font-size:1.4em;color:var(--mut)}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:3vw;flex:1;align-items:center}
+.qr{background:#fff;border-radius:2vw;padding:1.4vw;width:min(100%,34vw);aspect-ratio:1;display:grid;place-items:center;margin:0 auto}
+.qr img{width:100%;height:100%;image-rendering:pixelated}
+.join{text-align:center;margin-top:1.2vw}
+.join .codebig{font-size:clamp(40px,6vw,130px);font-weight:900;letter-spacing:.12em;color:var(--gold);line-height:1}
+.url{color:var(--mut);word-break:break-all}
+body.tv .chip{font-size:1.35em;padding:.4em 1em}
+body.tv .btn{font-size:1.3em;min-height:2.6em;width:auto;display:inline-block;padding:.5em 1.6em}
+.bar{display:flex;gap:1.2vw;align-items:center;flex-wrap:wrap}
+.bar select{background:var(--s2);border:0;border-radius:12px;padding:.5em .8em;font-size:1.1em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15em),1fr));gap:1.2vw}
+.pc{background:var(--s1);border-radius:1.2vw;padding:1.1vw 1.3vw;display:flex;flex-direction:column;gap:.7vw}
+.pc h3{font-size:1.4em;display:flex;justify-content:space-between;gap:.5em}
+.pc.ok{outline:4px solid var(--g)}
+.pc.fail{opacity:.6}
+.mini{display:grid;grid-template-rows:repeat(6,1fr);gap:4px}
+.mini .r{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.mini i{aspect-ratio:1;border-radius:4px;box-shadow:inset 0 0 0 2px #2c2848}
+.mini i.g,.mini i.y,.mini i.b{box-shadow:none}.mini i.g{background:var(--g)}.mini i.y{background:var(--y)}.mini i.b{background:#5a5580}
+.arrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18em),1fr));gap:1vw}
+.arrow{background:var(--s1);border-radius:1vw;padding:.8em 1.1em;font-size:1.3em;font-weight:700}
+.arrow span{color:var(--gold)}
+.now{background:var(--pink);border-radius:2vw;padding:2vw 3vw;display:flex;justify-content:space-between;align-items:center;gap:2vw;flex-wrap:wrap}
+.lb{display:flex;flex-direction:column;gap:.8vw}
+.lr{display:grid;grid-template-columns:2.2em minmax(0,1.4fr) minmax(0,1.6fr) 5.5em 5.5em;align-items:center;gap:1.2vw;background:var(--s1);border-radius:1vw;padding:.7em 1.2em;font-size:1.3em}
+.lr.p1{background:var(--gold);color:#1a1300}
+.lr.p1 .mut{color:#5c4a10}
+.lr .pl{font-weight:900;font-size:1.3em}
+.lr .sc{font-weight:900;font-size:1.4em;text-align:right}
+.lr .tot{text-align:right}
+.lr .nm{font-weight:700}
+.lh{background:none;padding:0 1.2em;font-size:1em;color:var(--mut)}.lh .sc{font-size:1em;font-weight:400}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media (max-width:800px){.lobby{grid-template-columns:1fr}.qr{width:min(70vw,320px)}.lr{grid-template-columns:2em minmax(0,1fr) 5em;font-size:1em}.lr .wd,.lr .tot{display:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="ph center"><div class="big">Wordle Showdown</div><p class="mut">Indlæser…</p></div></div>
+<div class="toast" id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script type="module">
+import { firebaseConfig } from './config.js';
+import { ORD } from './words.js';
+import { initializeApp, getAuth, signInAnonymously, onAuthStateChanged, getDatabase, ref, onValue, set, update, get, onDisconnect, serverTimestamp, qrcode } from './vendor.js';
+
+/* ---------- Konstanter ---------- */
+const LEN = 5, MAXG = 6, COUNTDOWN = 5000;
+const LIMITS = [[120,'2 min'],[180,'3 min'],[300,'5 min'],[600,'10 min']];
+const CODECH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const WORDS = new Set(ORD.split(' '));
+const KEYS = ['qwertyuiopå', 'asdfghjklæø', 'zxcvbnm'];
+
+/* ---------- Hjælpere ---------- */
+const $app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gen = n => /[sxz]$/i.test(n) ? n + "'" : n + 's';
+const UP = s => String(s ?? '').toLocaleUpperCase('da');
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+function colors(guess, target) {
+  const r = Array(LEN).fill('b'), cnt = {};
+  for (let i = 0; i < LEN; i++) { if (guess[i] === target[i]) r[i] = 'g'; else cnt[target[i]] = (cnt[target[i]] || 0) + 1; }
+  for (let i = 0; i < LEN; i++) if (r[i] !== 'g' && cnt[guess[i]] > 0) { r[i] = 'y'; cnt[guess[i]]--; }
+  return r;
+}
+// 1000 point, −100 pr. forkert gæt, −1 pr. sekund. Ikke løst = 0.
+const score = (ok, n, ms) => ok ? Math.max(1, Math.round(1000 - 100 * (n - 1) - ms / 1000)) : 0;
+const liveScore = (n, ms) => Math.max(0, Math.round(1000 - 100 * n - ms / 1000));
+
+/* ---------- Tilstand ---------- */
+const cfgOk = firebaseConfig && firebaseConfig.apiKey && !/INDS/.test(firebaseConfig.apiKey);
+let db, me = null, offset = 0, code = null, G, gameOff = null, lastKey = '', autoBusy = false;
+let typed = '', busy = false, editing = false, pendingWord = null, timeoutSent = false, presenceFor = null, fxDone = '';
+const now = () => Date.now() + offset;
+const gref = (p = '') => ref(db, 'games/' + code + (p ? '/' + p : ''));
+
+const players = () => Object.fromEntries(Object.entries(G?.players || {}).filter(([, p]) => p && p.name));
+const nameOf = u => players()[u]?.name || '???';
+const round = () => G?.round || 0;
+const part = () => Object.keys(G?.part || {}).filter(u => players()[u]).sort((a, b) => (players()[a].t || 0) - (players()[b].t || 0));
+const wordOf = u => { const w = G?.words?.[u]; return w && w.r === round() ? w.w : null; };
+const order = () => G?.order ? Object.values(G.order) : [];
+const amap = () => G?.assign?.['r' + round()] || {};
+const giverOf = u => { const a = amap(); return Object.keys(a).find(m => a[m] === u) || null; };
+const targetOf = u => { const g = giverOf(u); return g ? wordOf(g) : null; };
+const playOf = u => { const p = G?.play?.[u]; return p && p.r === round() ? p : null; };
+const guessesOf = u => playOf(u)?.g ? Object.values(playOf(u).g) : [];
+const isHost = () => !!G && G.host === me;
+const started = () => G?.phase === 'play' && G.startAt && now() >= G.startAt;
+const limitMs = () => (G?.limit || 300) * 1000;
+const totalOf = u => Object.values(G?.hist?.[u] || {}).reduce((a, b) => a + (b || 0), 0);
+
+// Hvem må den aktuelle vælger give sit ord til?
+function options(picker) {
+  const o = order(), n = o.length, a = amap();
+  const got = new Set(Object.values(a));
+  let opts = o.filter(u => u !== picker && !got.has(u));
+  const L = o[n - 1];
+  // Sikr at den sidste i rækken ikke står tilbage med kun sig selv
+  if ((G.turn || 0) === n - 2 && L !== picker && !got.has(L)) opts = [L];
+  return opts;
+}
+
+/* ---------- Skærme ---------- */
+function screenKey() {
+  if (!cfgOk) return 'setup';
+  if (!me) return 'loading';
+  if (!code) return 'home';
+  if (G === undefined) return 'loading';
+  if (G === null) return 'nogame';
+  if (isHost()) return 'tv-' + G.phase;
+  if (!players()[me]) return 'join';
+  const ph = G.phase;
+  if (ph === 'lobby') return 'p-lobby';
+  if (!G.part?.[me]) return 'p-next';
+  if (ph === 'words') return wordOf(me) && !editing ? 'p-wdone' : 'p-word';
+  if (ph === 'assign') return order()[G.turn || 0] === me && !amap()[me] ? 'p-pick' : 'p-assign';
+  if (ph === 'ready') return 'p-ready';
+  if (ph === 'play') return playOf(me)?.done ? 'p-done' : 'p-play';
+  if (ph === 'results') return 'p-results';
+  return 'loading';
+}
+const STATIC = new Set(['home', 'join', 'p-word', 'p-play', 'tv-lobby']);
+const brand = '<div class="brand"><i><b></b><b></b><b></b></i>WORDLE SHOWDOWN</div>';
+const V = {}, U = {}, M = {};
+
+V.setup = () => `<div class="ph center">${brand}<div class="big">Mangler opsætning</div><p class="mut">Indsæt din Firebase-konfiguration i <b>config.js</b>, så virker spillet.</p></div>`;
+V.loading = () => `<div class="ph center">${brand}<div class="big">Forbinder…</div><p class="mut" id="slow"></p></div>`;
+V.nogame = () => `<div class="ph center">${brand}<div class="big">Spillet ${esc(code)} findes ikke</div><p class="mut">Tjek koden på tv'et.</p><button class="btn ghost" data-a="home">Tilbage</button></div>`;
+
+V.home = () => `<div class="ph center">${brand}<div class="big">Nytårs-Wordle mod hinanden</div>
+<div class="card"><p class="mut" style="margin-top:0">Har du en kode fra tv'et?</p>
+<input id="codein" class="field wordin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE">
+<div class="err" id="codeerr"></div><button class="btn" data-a="gocode">Deltag</button></div>
+<button class="btn ghost" data-a="create">Opret nyt spil på denne skærm (tv)</button>
+<p class="mut" style="font-size:14px">Opret spillet på den computer, der er sluttet til tv'et. Telefonerne scanner QR-koden.</p></div>`;
+M.home = () => { const i = $('#codein'); i.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.gocode(); }); };
+
+V.join = () => `<div class="ph center">${brand}<div class="big">Hvad hedder du?</div>
+<input id="nm" class="field" maxlength="16" autocomplete="off" placeholder="Dit navn (eller et navn)" style="text-align:center">
+<div class="err" id="nmerr"></div><button class="btn" data-a="join">Gå ind i lobbyen</button>
+<p class="mut">Spil <b>${esc(code)}</b></p></div>`;
+M.join = () => { const i = $('#nm'); i.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.join(); }); };
+
+V['p-lobby'] = () => `<div class="ph center">${brand}<div class="big">Du er med, ${esc(nameOf(me))}!</div>
+<p class="mut">Vi venter på, at alle er kommet ind. Kig på tv'et.</p>
+<div class="chips" style="justify-content:center">${part0().map(u => `<span class="chip">${esc(nameOf(u))}</span>`).join('')}</div></div>`;
+const part0 = () => Object.keys(players()).sort((a, b) => (players()[a].t || 0) - (players()[b].t || 0));
+
+V['p-next'] = () => `<div class="ph center">${brand}<div class="big">Du er med i næste runde</div><p class="mut">Der er en runde i gang lige nu. Hæng ud, så kommer du med, når værten starter en ny.</p></div>`;
+
+V['p-word'] = () => `<div class="ph center">${brand}<div class="big">Skriv dit hemmelige ord</div>
+<p class="mut">5 bogstaver. Det skal en anden gætte, så gør det gerne lidt svært.</p>
+<input id="wd" class="field wordin" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="•••••" value="${esc(UP(wordOf(me) || ''))}">
+<div class="err" id="wderr"></div>
+<div id="wdconfirm"></div>
+<button class="btn" data-a="word">Gem mit ord</button>
+<p class="mut" style="font-size:14px">Ingen andre kan se dit ord, heller ikke tv'et.</p></div>`;
+M['p-word'] = () => { const i = $('#wd'); i.addEventListener('input', () => { i.value = UP(i.value.replace(/[^a-zæøåA-ZÆØÅ]/g, '')).slice(0, LEN); $('#wdconfirm').innerHTML = ''; pendingWord = null; }); i.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.word(); }); };
+
+V['p-wdone'] = () => { const miss = part().filter(u => !wordOf(u)); return `<div class="ph center">${brand}<div class="big">Dit ord er gemt</div>
+<p><span class="secret" style="font-size:34px">${esc(UP(wordOf(me)))}</span></p>
+<p class="mut">${miss.length ? 'Venter på: ' + miss.map(u => esc(nameOf(u))).join(', ') : 'Alle er klar!'}</p>
+<button class="btn ghost" data-a="edit">Skift ord</button></div>`; };
+
+V['p-pick'] = () => `<div class="ph">${brand}<div class="big">Din tur!</div>
+<p style="margin:0">Hvem skal gætte dit ord <span class="secret">${esc(UP(wordOf(me)))}</span>?</p>
+<div style="display:flex;flex-direction:column;gap:10px">${options(me).map(u => `<button class="pick" data-a="pick" data-v="${esc(u)}">${esc(nameOf(u))}</button>`).join('')}</div>
+<p class="mut" style="font-size:14px">Du kan kun vælge folk, der ikke har fået et ord endnu.</p></div>`;
+
+V['p-assign'] = () => { const cur = order()[G.turn || 0], gv = giverOf(me), mine = amap()[me];
+  return `<div class="ph center">${brand}<div class="big">${cur && !amap()[cur] ? esc(nameOf(cur)) + ' vælger nu…' : 'Uddeling'}</div>
+  ${mine ? `<p>Du gav dit ord til <b>${esc(nameOf(mine))}</b>.</p>` : '<p class="mut">Du venter på din tur.</p>'}
+  ${gv ? `<div class="card"><b>Du har fået et ord fra ${esc(nameOf(gv))}!</b></div>` : '<p class="mut">Du har ikke fået et ord endnu.</p>'}</div>`; };
+
+V['p-ready'] = () => `<div class="ph center">${brand}<div class="big">Alle har fået et ord</div>
+<div class="card"><b>Du skal gætte ${esc(gen(nameOf(giverOf(me))))} ord.</b></div>
+<p class="mut">Gør dig klar. Værten starter nedtællingen på tv'et.</p>
+<p class="mut" style="font-size:14px">Du starter på 1000 point. Hvert forkert gæt koster 100, og hvert sekund koster 1.</p></div>`;
+
+V['p-play'] = () => `<div class="ph" style="gap:12px">
+<div class="top"><div><div class="brand" style="font-size:13px">ORD FRA</div><div style="font-weight:900;font-size:20px">${esc(nameOf(giverOf(me)))}</div></div>
+<div class="stat"><b id="live">1000</b><span id="clock">${fmt(limitMs())}</span></div></div>
+<div class="board" id="board">${Array.from({length: MAXG}, (_, r) => `<div class="row" data-r="${r}">${Array.from({length: LEN}, () => '<div class="tile"></div>').join('')}</div>`).join('')}</div>
+<div class="kb" id="kb">${KEYS.map((row, i) => `<div class="kr${i === 2 ? ' last' : ''}">${i === 2 ? '<button class="key wide" data-a="key" data-v="enter">GÆT</button>' : ''}${[...row].map(k => `<button class="key" data-a="key" data-v="${k}" data-k="${k}">${k}</button>`).join('')}${i === 2 ? '<button class="key wide" data-a="key" data-v="back" aria-label="Slet">⌫</button>' : ''}</div>`).join('')}</div>
+</div><div class="over" id="cd"><div><div class="l">Klar…</div><div class="n" id="cdn"></div></div></div>`;
+U['p-play'] = () => {
+  const t = targetOf(me) || '', gs = guessesOf(me), rows = document.querySelectorAll('#board .row');
+  const best = {};
+  rows.forEach((row, r) => {
+    const tiles = row.children, g = gs[r];
+    for (let i = 0; i < LEN; i++) {
+      const el = tiles[i];
+      if (g) { const c = colors(g, t)[i]; el.textContent = g[i]; el.className = 'tile ' + c; const k = g[i]; if (c === 'g' || (c === 'y' && best[k] !== 'g') || (c === 'b' && !best[k])) best[k] = c; }
+      else if (r === gs.length) { el.textContent = typed[i] || ''; el.className = 'tile' + (typed[i] ? ' f' : ''); }
+      else { el.textContent = ''; el.className = 'tile'; }
+    }
+  });
+  document.querySelectorAll('#kb [data-k]').forEach(k => { k.className = 'key' + (best[k.dataset.k] ? ' ' + best[k.dataset.k] : ''); });
+};
+
+V['p-done'] = () => { const p = playOf(me), gs = guessesOf(me), t = targetOf(me) || '';
+  return `<div class="ph center">${brand}
+  <div class="big">${p.ok ? 'Du klarede den!' : 'Øv, ikke denne gang'}</div>
+  <p>Ordet var <span class="secret">${esc(UP(t))}</span></p>
+  <div class="card"><div style="font-size:54px;font-weight:900;color:var(--gold);line-height:1">${p.sc}</div><div class="mut">point · ${p.ok ? gs.length + '/6 gæt' : 'ikke løst'} · ${fmt(p.ms)}</div></div>
+  ${miniBoard(me, true)}
+  <p class="mut">Venter på de andre… se stillingen på tv'et.</p></div>`; };
+
+V['p-results'] = () => { const rk = ranking(), i = rk.findIndex(r => r.u === me), p = playOf(me);
+  return `<div class="ph center">${brand}<div class="big">${i === 0 ? 'Du vandt!' : i >= 0 ? 'Du blev nr. ' + (i + 1) : 'Resultater'}</div>
+  ${p ? `<div class="card"><div style="font-size:54px;font-weight:900;color:var(--gold);line-height:1">${p.sc || 0}</div><div class="mut">point i denne runde${round() > 1 ? ' · ' + totalOf(me) + ' i alt' : ''}</div></div>` : ''}
+  <p class="mut">Se hele stillingen på tv'et.</p></div>`; };
+
+/* ---------- TV ---------- */
+const tvHead = sub => `<div class="tvh">${brand}<div class="tvs">${sub || ''}</div><div class="code">${esc(code)}</div></div>`;
+const joinUrl = () => location.origin + location.pathname + '#' + code;
+
+V['tv-lobby'] = () => `<div class="tvw">${tvHead('Lobby')}
+<div class="lobby"><div><div class="qr" id="qr"></div><div class="join"><div class="mut">eller gå til siden og skriv</div><div class="codebig">${esc(code)}</div><div class="url">${esc(joinUrl().replace(/^https?:\/\//, '').replace(/#.*/, ''))}</div></div></div>
+<div style="display:flex;flex-direction:column;gap:2vw"><div class="tvt">Scan og skriv dit navn</div>
+<div class="tvs" id="cnt"></div><div class="chips" id="pl"></div>
+<div class="bar"><button class="btn" data-a="start" id="startb">Start spillet</button>
+<label class="mut">Tidsgrænse <select id="lim">${LIMITS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div></div></div></div>`;
+M['tv-lobby'] = () => {
+  const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make();
+  $('#qr').innerHTML = `<img alt="QR-kode til spillet" src="${q.createDataURL(10, 0)}">`;
+  $('#lim').addEventListener('change', e => update(gref(), { limit: +e.target.value }));
+};
+U['tv-lobby'] = () => {
+  const ps = part0(), P = players();
+  $('#pl').innerHTML = ps.map(u => `<span class="chip${P[u].on === false ? ' off' : ''}"><span class="dot"></span>${esc(P[u].name)}<button class="x" data-a="kick" data-v="${esc(u)}" aria-label="Fjern ${esc(P[u].name)}">×</button></span>`).join('') || '<span class="mut">Ingen endnu…</span>';
+  $('#cnt').textContent = ps.length === 1 ? '1 spiller er inde' : ps.length + ' spillere er inde';
+  $('#startb').disabled = ps.length < 2;
+  $('#lim').value = String(G.limit || 300);
+};
+
+V['tv-words'] = () => { const ps = part(), miss = ps.filter(u => !wordOf(u));
+  return `<div class="tvw">${tvHead('Runde ' + round())}<div class="tvt">Skriv jeres hemmelige ord</div>
+  <div class="tvs">${miss.length ? miss.length + ' mangler stadig' : 'Alle er klar!'}</div>
+  <div class="chips">${ps.map(u => `<span class="chip${wordOf(u) ? ' done' : ''}${players()[u].on === false ? ' off' : ''}">${wordOf(u) ? '✓' : '…'} ${esc(nameOf(u))}<button class="x" data-a="kick" data-v="${esc(u)}" aria-label="Fjern">×</button></span>`).join('')}</div>
+  <p class="mut">Når alle har skrevet et ord, går vi automatisk videre til uddelingen.</p></div>`; };
+
+V['tv-assign'] = () => { const o = order(), t = G.turn || 0, a = amap(), cur = o[t];
+  return `<div class="tvw">${tvHead('Uddeling')}
+  ${cur && !a[cur] ? `<div class="now"><div><div style="font-size:1.2em">Nu vælger</div><div class="tvt">${esc(nameOf(cur))}</div></div>
+  <div style="text-align:right"><div>Kan vælge mellem</div><div style="font-size:1.4em;font-weight:700">${options(cur).map(u => esc(nameOf(u))).join(' · ')}</div>
+  <button class="btn ghost small" data-a="rand" style="margin-top:.6em">Vælg tilfældigt for ${esc(nameOf(cur))}</button></div></div>` : '<div class="tvt">Alle har valgt!</div>'}
+  <div class="arrows">${o.filter(u => a[u]).map(u => `<div class="arrow">${esc(nameOf(u))} <span>➜</span> ${esc(nameOf(a[u]))}</div>`).join('')}</div>
+  <div class="tvs">Rækkefølge: ${o.map((u, i) => i === t ? `<b style="color:var(--ink)">${esc(nameOf(u))}</b>` : esc(nameOf(u))).join(' → ')}</div></div>`; };
+
+V['tv-ready'] = () => `<div class="tvw center" style="justify-content:center;text-align:center">${tvHead('')}
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2vw">
+<div class="tvt">Alle har fået et ord</div><div class="tvs">Start på 1000 point · −100 pr. forkert gæt · −1 pr. sekund · ${fmt(limitMs())} på uret</div>
+<button class="btn" data-a="go" style="font-size:2em">START NEDTÆLLING</button></div></div>`;
+
+function miniBoard(u, small) {
+  const gs = guessesOf(u), t = targetOf(u) || '';
+  return `<div class="mini" style="${small ? 'width:150px;margin:0 auto' : ''}">${Array.from({length: MAXG}, (_, r) => `<div class="r">${Array.from({length: LEN}, (_, i) => `<i class="${gs[r] ? colors(gs[r], t)[i] : ''}"></i>`).join('')}</div>`).join('')}</div>`;
+}
+V['tv-play'] = () => { const ps = part();
+  return `<div class="tvw">${tvHead('Runde ' + round())}<div class="tvh"><div class="tvt" id="tvclock">${fmt(limitMs())}</div><div class="tvs">${ps.filter(u => playOf(u)?.done).length} af ${ps.length} er færdige</div></div>
+  <div class="grid">${ps.map(u => { const p = playOf(u), n = guessesOf(u).length;
+    return `<div class="pc${p?.done ? (p.ok ? ' ok' : ' fail') : ''}"><h3><span>${esc(nameOf(u))}</span><span style="color:var(--gold)">${p?.done ? p.sc : n + '/6'}</span></h3>${miniBoard(u)}<div class="mut" style="font-size:.85em">Ord fra ${esc(nameOf(giverOf(u)))}</div></div>`; }).join('')}</div></div>
+  <div class="over" id="cd"><div><div class="l">Gør jer klar…</div><div class="n" id="cdn"></div></div></div>`; };
+
+function ranking() {
+  return part().map(u => ({ u, p: playOf(u) })).map(({ u, p }) => ({ u, sc: p?.sc || 0, ms: p?.ms ?? Infinity, ok: !!p?.ok, n: guessesOf(u).length }))
+    .sort((a, b) => b.sc - a.sc || a.ms - b.ms);
+}
+V['tv-results'] = () => { const rk = ranking(), multi = round() > 1;
+  return `<div class="tvw">${tvHead('Runde ' + round())}<div class="tvh"><div class="tvt">${rk[0] ? esc(nameOf(rk[0].u)) + ' vinder!' : 'Resultater'}</div>
+  <div class="bar"><button class="btn" data-a="again">Ny runde</button><button class="btn ghost" data-a="tolobby">Til lobbyen</button></div></div>
+  <div class="lb"><div class="lr lh"><span>#</span><span>Navn</span><span class="wd">Ordet · fra</span><span class="sc">Point</span><span class="tot">${multi ? 'I alt' : 'Tid'}</span></div>
+  ${rk.map((r, i) => `<div class="lr${i === 0 ? ' p1' : ''}"><span class="pl">${i + 1}</span><span class="nm">${esc(nameOf(r.u))}<br><span class="mut" style="font-size:.75em">${r.ok ? r.n + '/6 gæt' : 'ikke løst'}</span></span>
+  <span class="wd"><b>${esc(UP(targetOf(r.u) || ''))}</b> <span class="mut">fra ${esc(nameOf(giverOf(r.u)))}</span></span><span class="sc">${r.sc}</span><span class="tot">${multi ? totalOf(r.u) : (r.ok ? fmt(r.ms) : '–')}</span></div>`).join('')}</div></div>`; };
+M['tv-results'] = () => { if (fxDone !== code + round()) { fxDone = code + round(); fireworks(); } };
+
+/* ---------- Render ---------- */
+function render() {
+  const k = screenKey();
+  if (k !== lastKey || !STATIC.has(k)) {
+    const changed = k !== lastKey;
+    $app.innerHTML = (V[k] || V.loading)();
+    document.body.classList.toggle('tv', k.startsWith('tv-'));
+    lastKey = k;
+    if (changed || !STATIC.has(k)) M[k]?.();
+    if (changed) { const f = $('#app input'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus(); }
+  }
+  U[k]?.();
+  tick();
+}
+
+/* ---------- Ur, nedtælling og automatik ---------- */
+function tick() {
+  if (!G || !code) return;
+  const k = lastKey;
+  if (G.phase === 'play' && G.startAt) {
+    const left = G.startAt - now(), cd = $('#cd');
+    if (cd) { const tvc = k === 'tv-play', show = left > 0 || (tvc && left > -900); cd.style.display = show ? '' : 'none'; if (show) $('#cdn').textContent = left > 0 ? Math.ceil(left / 1000) : 'KØR!'; }
+    const el = now() - G.startAt, rem = limitMs() - Math.max(0, el);
+    if ($('#tvclock')) $('#tvclock').textContent = fmt(rem);
+    if (k === 'p-play') {
+      if ($('#clock')) $('#clock').textContent = fmt(rem);
+      if ($('#live')) $('#live').textContent = started() ? liveScore(guessesOf(me).length, el) : 1000;
+      if (started() && rem <= 0 && !timeoutSent && !playOf(me)?.done) { timeoutSent = true; finish(guessesOf(me), false, limitMs()); }
+    }
+  }
+  hostAuto();
+}
+setInterval(tick, 200);
+
+async function hostAuto() {
+  if (!isHost() || autoBusy) return;
+  const ph = G.phase, ps = part();
+  let patch = null;
+  if (ph === 'words' && ps.length >= 2 && ps.every(u => wordOf(u))) patch = { phase: 'assign', order: shuffle(ps), turn: 0 };
+  else if (ph === 'assign') { const o = order(), a = amap(); if (o.length && o.every(u => a[u])) patch = { phase: 'ready' }; }
+  else if (ph === 'play' && G.startAt) {
+    const allDone = ps.every(u => playOf(u)?.done);
+    if (allDone || now() > G.startAt + limitMs() + 4000) patch = { phase: 'results' };
+  }
+  if (!patch) return;
+  autoBusy = true;
+  try { await update(gref(), patch); } catch (e) { console.error(e); }
+  setTimeout(() => { autoBusy = false; }, 800);
+}
+
+/* ---------- Handlinger ---------- */
+const ACT = {
+  home() { location.hash = ''; },
+  gocode() { const c = UP($('#codein').value.trim()); if (!/^[A-Z]{4}$/.test(c)) { $('#codeerr').textContent = 'Koden er 4 bogstaver.'; return; } location.hash = c; },
+  async create() {
+    let c; for (let i = 0; i < 10; i++) { c = Array.from({length: 4}, () => CODECH[Math.floor(Math.random() * CODECH.length)]).join(''); if (!(await get(ref(db, 'games/' + c))).exists()) break; }
+    await set(ref(db, 'games/' + c), { host: me, created: serverTimestamp(), phase: 'lobby', round: 0, limit: 300, turn: 0 });
+    location.hash = c;
+  },
+  async join() {
+    const n = $('#nm').value.trim().replace(/\s+/g, ' ').slice(0, 16);
+    if (!n) { $('#nmerr').textContent = 'Skriv et navn.'; return; }
+    if (Object.values(players()).some(p => p.name.toLowerCase() === n.toLowerCase())) { $('#nmerr').textContent = 'Det navn er taget. Prøv et andet.'; return; }
+    await set(gref('players/' + me), { name: n, t: serverTimestamp(), on: true });
+  },
+  async word() {
+    const w = $('#wd').value.toLowerCase();
+    if (!new RegExp(`^[a-zæøå]{${LEN}}$`).test(w)) { $('#wderr').textContent = 'Ordet skal have præcis 5 bogstaver.'; return; }
+    if (!WORDS.has(w) && pendingWord !== w) {
+      pendingWord = w; $('#wderr').textContent = '';
+      $('#wdconfirm').innerHTML = `<div class="card" style="text-align:left"><b>${esc(UP(w))}</b> står ikke i ordbogen. Bruger du det alligevel, kan modtageren stadig skrive det som gæt.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn small" data-a="word">Brug det</button><button class="btn ghost small" data-a="unword">Vælg et andet</button></div></div>`;
+      return;
+    }
+    pendingWord = null; editing = false;
+    await set(gref('words/' + me), { w, r: round() });
+  },
+  unword() { pendingWord = null; $('#wdconfirm').innerHTML = ''; const i = $('#wd'); i.value = ''; i.focus(); },
+  edit() { editing = true; render(); },
+  async pick(u) {
+    if (order()[G.turn || 0] !== me || amap()[me] || !options(me).includes(u)) return;
+    await update(gref(), { ['assign/r' + round() + '/' + me]: u, turn: (G.turn || 0) + 1 });
+  },
+  async rand() {
+    const cur = order()[G.turn || 0]; if (!cur || amap()[cur]) return;
+    const o = options(cur); if (!o.length) return;
+    await update(gref(), { ['assign/r' + round() + '/' + cur]: o[Math.floor(Math.random() * o.length)], turn: (G.turn || 0) + 1 });
+  },
+  start() { newRound(); },
+  again() { newRound(); },
+  tolobby() { update(gref(), { phase: 'lobby' }); },
+  go() { update(gref(), { phase: 'play', startAt: now() + COUNTDOWN }); },
+  kick(u) {
+    if (!['lobby', 'words'].includes(G.phase)) { toast('Spillere kan kun fjernes i lobbyen eller mens ordene skrives.'); return; }
+    update(gref(), { ['players/' + u]: null, ['part/' + u]: null, ['words/' + u]: null });
+  },
+  key(v) {
+    if (!started() || busy || playOf(me)?.done) return;
+    if (v === 'enter') return guess();
+    if (v === 'back') typed = typed.slice(0, -1);
+    else if (typed.length < LEN) typed += v;
+    U['p-play']();
+    if (v !== 'back' && v !== 'enter') { const row = document.querySelectorAll('#board .row')[guessesOf(me).length]; row?.children[typed.length - 1]?.classList.add('pop'); }
+  },
+};
+
+function newRound() {
+  const ps = part0().filter(u => players()[u].on !== false);
+  if (ps.length < 2) { toast('Der skal være mindst 2 spillere online.'); return; }
+  update(gref(), { phase: 'words', round: round() + 1, part: Object.fromEntries(ps.map(u => [u, true])), order: null, turn: 0, startAt: null });
+}
+
+function shakeRow(msg) {
+  toast(msg);
+  const row = document.querySelectorAll('#board .row')[guessesOf(me).length];
+  if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
+}
+async function guess() {
+  const t = targetOf(me); if (!t) return;
+  if (typed.length < LEN) return shakeRow('For få bogstaver');
+  if (!WORDS.has(typed) && typed !== t) return shakeRow('Ikke i ordbogen');
+  const gs = [...guessesOf(me), typed], ok = typed === t, done = ok || gs.length >= MAXG;
+  typed = '';
+  if (done) return finish(gs, ok, Math.min(limitMs(), now() - G.startAt));
+  busy = true;
+  try { await set(gref('play/' + me), { r: round(), g: gs, done: false }); } catch (e) { toast('Kunne ikke gemme – prøv igen'); }
+  busy = false;
+}
+async function finish(gs, ok, ms) {
+  const sc = score(ok, gs.length, ms);
+  busy = true;
+  try {
+    await set(gref('play/' + me), { r: round(), g: gs, done: true, ok, ms: Math.round(ms), sc });
+    await set(gref('hist/' + me + '/r' + round()), sc);
+  } catch (e) { toast('Kunne ikke gemme – prøv igen'); }
+  busy = false;
+}
+
+$app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a]) { e.preventDefault(); ACT[b.dataset.a](b.dataset.v, b); } });
+document.addEventListener('keydown', e => {
+  if (lastKey !== 'p-play' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'enter') ACT.key('enter'); else if (k === 'backspace') ACT.key('back'); else if (/^[a-zæøå]$/.test(k)) ACT.key(k);
+});
+
+/* ---------- Spil-forbindelse ---------- */
+function openGame() {
+  const c = UP(location.hash.slice(1)).replace(/[^A-Z]/g, '').slice(0, 4) || null;
+  if (gameOff) { gameOff(); gameOff = null; }
+  code = c; G = c ? undefined : null; typed = ''; editing = false; timeoutSent = false; presenceFor = null;
+  render();
+  if (!c) return;
+  const slow = setTimeout(() => { const s = $('#slow'); if (s) s.textContent = 'Det tager lang tid. Tjek at du har internet.'; }, 10000);
+  let lastRound = null;
+  gameOff = onValue(gref(), snap => {
+    clearTimeout(slow);
+    G = snap.val();
+    if (G && G.round !== lastRound) { lastRound = G.round; typed = ''; timeoutSent = false; editing = false; }
+    if (G && players()[me] && presenceFor !== code) setupPresence();
+    render();
+  }, err => { clearTimeout(slow); console.error(err); G = null; render(); toast('Ingen adgang til spillet'); });
+}
+function setupPresence() {
+  presenceFor = code;
+  const c = code;
+  onValue(ref(db, '.info/connected'), s => {
+    if (!s.val() || code !== c || !players()[me]) return;
+    const r = ref(db, 'games/' + c + '/players/' + me + '/on');
+    onDisconnect(r).set(false).then(() => set(r, true)).catch(() => {});
+  });
+}
+
+/* ---------- Fyrværkeri ---------- */
+function fireworks() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const cv = $('#fx'), x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#ffc94d', '#ff4f8b', '#2fb86b', '#7cc4ff', '#ffffff'], P = [];
+  const burst = () => { const cx = Math.random() * cv.width, cy = Math.random() * cv.height * .5 + 40, c = cols[Math.floor(Math.random() * cols.length)];
+    for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, s = Math.random() * 6 + 1; P.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 70 + Math.random() * 30, c }); } };
+  let f = 0;
+  const loop = () => { f++; if (f % 18 === 1 && f < 200) burst(); x.clearRect(0, 0, cv.width, cv.height);
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vy += .07; p.vx *= .985; p.l--; if (p.l <= 0) { P.splice(i, 1); continue; } x.globalAlpha = Math.min(1, p.l / 40); x.fillStyle = p.c; x.fillRect(p.x, p.y, 3, 3); }
+    if (P.length || f < 200) requestAnimationFrame(loop); else x.clearRect(0, 0, cv.width, cv.height); };
+  loop();
+}
+
+/* ---------- Start ---------- */
+if (!cfgOk) render();
+else {
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  const auth = getAuth(app);
+  onValue(ref(db, '.info/serverTimeOffset'), s => { offset = s.val() || 0; });
+  onAuthStateChanged(auth, u => {
+    if (u) { const first = !me; me = u.uid; if (first) openGame(); }
+    else signInAnonymously(auth).catch(e => { console.error(e); $app.innerHTML = `<div class="ph center">${brand}<div class="big">Kunne ikke logge ind</div><p class="mut">${esc(e.code || e.message)}</p></div>`; });
+  });
+  addEventListener('hashchange', openGame);
+}
+</script>
+</body>
+</html>
