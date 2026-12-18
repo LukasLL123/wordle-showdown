@@ -160,7 +160,7 @@ const liveScore = (n, ms) => Math.max(0, Math.round(1000 - 100 * n - ms / 1000))
 /* ---------- Tilstand ---------- */
 const cfgOk = firebaseConfig && firebaseConfig.apiKey && !/INDS/.test(firebaseConfig.apiKey);
 let db, me = null, offset = 0, code = null, G, gameOff = null, lastKey = '', autoBusy = false;
-let typed = '', busy = false, editing = false, pendingWord = null, timeoutSent = false, presenceFor = null, fxDone = '';
+let typed = '', busy = false, editing = false, timeoutSent = false, presenceFor = null, fxDone = '';
 const now = () => Date.now() + offset;
 const gref = (p = '') => ref(db, 'games/' + code + (p ? '/' + p : ''));
 
@@ -240,13 +240,12 @@ const part0 = () => Object.keys(players()).sort((a, b) => (players()[a].t || 0) 
 V['p-next'] = () => `<div class="ph center">${brand}<div class="big">Du er med i næste runde</div><p class="mut">Der er en runde i gang lige nu. Hæng ud, så kommer du med, når værten starter en ny.</p></div>`;
 
 V['p-word'] = () => `<div class="ph center">${brand}<div class="big">Skriv dit hemmelige ord</div>
-<p class="mut">5 bogstaver. Det skal en anden gætte, så gør det gerne lidt svært.</p>
+<p class="mut">Et rigtigt dansk ord på 5 bogstaver. En anden skal gætte det, så gør det gerne lidt svært.</p>
 <input id="wd" class="field wordin" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="•••••" value="${esc(UP(wordOf(me) || ''))}">
 <div class="err" id="wderr"></div>
-<div id="wdconfirm"></div>
 <button class="btn" data-a="word">Gem mit ord</button>
 <p class="mut" style="font-size:14px">Ingen andre kan se dit ord, heller ikke tv'et.</p></div>`;
-M['p-word'] = () => { const i = $('#wd'); i.addEventListener('input', () => { i.value = UP(i.value.replace(/[^a-zæøåA-ZÆØÅ]/g, '')).slice(0, LEN); $('#wdconfirm').innerHTML = ''; pendingWord = null; }); i.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.word(); }); };
+M['p-word'] = () => { const i = $('#wd'); i.addEventListener('input', () => { i.value = UP(i.value.replace(/[^a-zæøåA-ZÆØÅ]/g, '')).slice(0, LEN); $('#wderr').textContent = ''; }); i.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.word(); }); };
 
 V['p-wdone'] = () => { const miss = part().filter(u => !wordOf(u)); return `<div class="ph center">${brand}<div class="big">Dit ord er gemt</div>
 <p><span class="secret" style="font-size:34px">${esc(UP(wordOf(me)))}</span></p>
@@ -434,15 +433,10 @@ const ACT = {
   async word() {
     const w = $('#wd').value.toLowerCase();
     if (!new RegExp(`^[a-zæøå]{${LEN}}$`).test(w)) { $('#wderr').textContent = 'Ordet skal have præcis 5 bogstaver.'; return; }
-    if (!WORDS.has(w) && pendingWord !== w) {
-      pendingWord = w; $('#wderr').textContent = '';
-      $('#wdconfirm').innerHTML = `<div class="card" style="text-align:left"><b>${esc(UP(w))}</b> står ikke i ordbogen. Bruger du det alligevel, kan modtageren stadig skrive det som gæt.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn small" data-a="word">Brug det</button><button class="btn ghost small" data-a="unword">Vælg et andet</button></div></div>`;
-      return;
-    }
-    pendingWord = null; editing = false;
+    if (!WORDS.has(w)) { $('#wderr').textContent = UP(w) + ' står ikke i ordbogen. Vælg et rigtigt dansk ord.'; return; }
+    editing = false;
     await set(gref('words/' + me), { w, r: round() });
   },
-  unword() { pendingWord = null; $('#wdconfirm').innerHTML = ''; const i = $('#wd'); i.value = ''; i.focus(); },
   edit() { editing = true; render(); },
   async pick(u) {
     if (order()[G.turn || 0] !== me || amap()[me] || !options(me).includes(u)) return;
