@@ -96,6 +96,10 @@ body.tv{font-size:clamp(16px,1.35vw,30px)}
 .tvh{display:flex;justify-content:space-between;align-items:center;gap:2vw}
 .tvh .brand{font-size:1.4em}
 .tvh .code{font-size:1.3em;font-weight:900;letter-spacing:.12em}
+.hj{display:flex;align-items:center;gap:1vw;text-align:right}
+.hq{width:5.6vw;height:5.6vw;min-width:56px;min-height:56px;background:#fff;padding:.35vw;border-radius:.6vw;image-rendering:pixelated}
+.hj .lbl{font-size:.7em;color:var(--mut);line-height:1.1}
+body.tv .btn.lb2{font-size:.85em;min-height:2.4em;padding:.4em 1em}
 .tvt{font-size:clamp(34px,4.6vw,96px);font-weight:900;line-height:1.05}
 .tvs{font-size:1.4em;color:var(--mut)}
 .lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:3vw;flex:1;align-items:center}
@@ -245,7 +249,7 @@ const liveScore = (n, ms) => Math.max(0, Math.round(1000 - 100 * n - ms / 1000))
 const cfgOk = firebaseConfig && firebaseConfig.apiKey && !/INDS/.test(firebaseConfig.apiKey);
 let db, me = null, offset = 0, code = null, G, gameOff = null, lastKey = '', autoBusy = false;
 let typed = '', busy = false, editing = false, timeoutSent = false, presenceFor = null;
-let seenG = 0, revealRow = -1, revealT0 = 0, holdUntil = 0, lastCd = null, resKey = '', lastReact = 0;
+let lobbyArm = 0, seenG = 0, revealRow = -1, revealT0 = 0, holdUntil = 0, lastCd = null, resKey = '', lastReact = 0;
 let myAv = AVS[Math.floor(Math.random() * AVS.length)];
 const seenChips = new Set(), flashUntil = {};
 const ev = { round: null, words: 0, assign: new Set(), news: null, react: null, first: false };
@@ -349,7 +353,7 @@ V['p-lobby'] = () => `<div class="ph center">${brand}<div style="font-size:64px;
 <p class="mut">Vi venter på, at alle er kommet ind. Kig på tv'et.</p>
 <div class="chips">${part0().map(u => `<span class="chip">${who(u)}</span>`).join('')}</div>${reactBar()}</div>`;
 
-V['p-next'] = () => `<div class="ph center">${brand}<div class="big">Du er med i næste runde</div><p class="mut">Der er en runde i gang lige nu. Hæng ud, så kommer du med, når værten starter en ny.</p>${reactBar()}</div>`;
+V['p-next'] = () => G.phase === 'words' ? `<div class="ph center">${brand}<div class="big">Du kommer med nu…</div></div>` : `<div class="ph center">${brand}<div class="big">Du er med i næste runde</div><p class="mut">Der er en runde i gang lige nu. Hæng ud, så kommer du med, når værten starter en ny runde.</p>${reactBar()}</div>`;
 
 V['p-word'] = () => `<div class="ph center">${brand}<div class="big">Skriv dit hemmelige ord</div>
 <p class="mut">Et rigtigt dansk ord på 5 bogstaver. En anden skal gætte det, så gør det gerne lidt svært.</p>
@@ -437,59 +441,62 @@ let winFx = '';
 M['p-results'] = () => { const k = code + round(); if (winFx !== k) { winFx = k; if (ranking()[0]?.u === me) { confetti(); vib([80, 60, 80, 60, 300]); } } };
 
 /* ---------- TV ---------- */
-const tvHead = sub => `<div class="tvh">${brand}<div class="tvs">${sub || ''}</div><div class="code">${esc(code)}</div></div>`;
 const joinUrl = () => location.origin + location.pathname + '#' + code;
+let qrCache = { url: '', src: '' };
+function qrSrc() { const u = joinUrl(); if (qrCache.url !== u) { const q = qrcode(0, 'M'); q.addData(u); q.make(); qrCache = { url: u, src: q.createDataURL(10, 0) }; } return qrCache.src; }
+// Lille QR-kode i hjørnet på alle tv-skærme undtagen lobbyen, så nye kan scanne når som helst
+const tvHead = (sub, o = {}) => `<div class="tvh">${brand}<div class="tvs">${sub || ''}</div><div class="hj">${o.lobby ? `<button class="btn ghost small lb2" data-a="tolobby" id="lobbyb">${performance.now() - lobbyArm < 4000 ? 'Afbryd runden? Klik igen' : 'Til lobbyen'}</button>` : ''}${o.noqr ? '' : `<div><div class="lbl">Scan for<br>at deltage</div></div><img class="hq" src="${qrSrc()}" alt="QR-kode til spillet">`}<div class="code">${esc(code)}</div></div></div>`;
 
-V['tv-lobby'] = () => `<div class="tvw">${tvHead('Lobby')}
+V['tv-lobby'] = () => `<div class="tvw">${tvHead('Lobby', { noqr: true })}
 <div class="lobby"><div><div class="qr" id="qr"></div><div class="join"><div class="mut">eller gå til siden og skriv</div><div class="codebig">${esc(code)}</div><div class="url">${esc(joinUrl().replace(/^https?:\/\//, '').replace(/#.*/, ''))}</div></div></div>
 <div style="display:flex;flex-direction:column;gap:2vw"><div class="tvt">Scan og skriv dit navn</div>
 <div class="tvs" id="cnt"></div><div class="chips" id="pl"></div>
 <div class="bar"><button class="btn" data-a="start" id="startb">Start spillet</button>
 <label class="mut">Tidsgrænse <select id="lim">${LIMITS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div></div></div></div>`;
 M['tv-lobby'] = () => {
-  const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make();
-  $('#qr').innerHTML = `<img alt="QR-kode til spillet" src="${q.createDataURL(10, 0)}">`;
+  $('#qr').innerHTML = `<img alt="QR-kode til spillet" src="${qrSrc()}">`;
   $('#lim').addEventListener('change', e => update(gref(), { limit: +e.target.value }));
 };
 U['tv-lobby'] = () => {
   const ps = part0(), P = players();
   let fresh = false;
   $('#pl').innerHTML = ps.map(u => { const n = !seenChips.has(u); if (n) { seenChips.add(u); fresh = true; }
-    return `<span class="chip${n ? ' in' : ''}${P[u].on === false ? ' off' : ''}">${who(u)}<button class="x" data-a="kick" data-v="${esc(u)}" aria-label="Fjern ${esc(P[u].name)}">×</button></span>`; }).join('') || '<span class="mut">Ingen endnu…</span>';
+    return `<span class="chip${n ? ' in' : ''}${P[u].on === false ? ' off' : ''}">${who(u)}${round() ? ` <span class="mut">${totalOf(u)} p</span>` : ''}<button class="x" data-a="kick" data-v="${esc(u)}" aria-label="Fjern ${esc(P[u].name)}">×</button></span>`; }).join('') || '<span class="mut">Ingen endnu…</span>';
   if (fresh) Snd.play('pop');
   $('#cnt').textContent = ps.length === 1 ? '1 spiller er inde' : ps.length + ' spillere er inde';
   $('#startb').disabled = ps.length < 2;
+  $('#startb').textContent = round() ? 'Start runde ' + (round() + 1) : 'Start spillet';
   $('#lim').value = String(G.limit || 300);
 };
 
 V['tv-words'] = () => { const ps = part(), miss = ps.filter(u => !wordOf(u));
-  return `<div class="tvw">${tvHead('Runde ' + round())}<div class="tvt">Skriv jeres hemmelige ord</div>
+  return `<div class="tvw">${tvHead('Runde ' + round(), { lobby: true })}<div class="tvt">Skriv jeres hemmelige ord</div>
   <div class="tvs">${miss.length ? miss.length + ' mangler stadig' : 'Alle er klar!'}</div>
   <div class="chips">${ps.map(u => `<span class="chip${wordOf(u) ? ' done' : ''}${players()[u].on === false ? ' off' : ''}">${wordOf(u) ? '✓' : '…'} ${who(u)}<button class="x" data-a="kick" data-v="${esc(u)}" aria-label="Fjern">×</button></span>`).join('')}</div>
-  <p class="mut">Når alle har skrevet et ord, går vi automatisk videre til uddelingen.</p></div>`; };
+  <p class="mut">Når alle har skrevet et ord, går vi automatisk videre til uddelingen. Kommer der nye til, kan de scanne QR-koden i hjørnet og nå at komme med nu.</p></div>`; };
 
 V['tv-assign'] = () => { const o = order(), t = G.turn || 0, a = amap(), cur = o[t];
-  return `<div class="tvw">${tvHead('Uddeling')}
+  return `<div class="tvw">${tvHead('Uddeling', { lobby: true })}
   ${cur && !a[cur] ? `<div class="now"><div><div style="font-size:1.2em">Nu vælger</div><div class="tvt">${who(cur)}</div></div>
   <div style="text-align:right"><div>Kan vælge mellem</div><div style="font-size:1.4em;font-weight:700">${options(cur).map(u => who(u)).join(' · ')}</div>
   <button class="btn ghost small" data-a="rand" style="margin-top:.6em">Vælg tilfældigt for ${esc(nameOf(cur))}</button></div></div>` : '<div class="tvt">Alle har valgt!</div>'}
   <div class="arrows">${o.filter(u => a[u]).map(u => `<div class="arrow">${who(u)} <span>➜</span> ${who(a[u])}</div>`).join('')}</div>
   <div class="tvs">Rækkefølge: ${o.map((u, i) => i === t ? `<b style="color:var(--ink)">${esc(nameOf(u))}</b>` : esc(nameOf(u))).join(' → ')}</div></div>`; };
 
-V['tv-ready'] = () => `<div class="tvw center" style="justify-content:center;text-align:center">${tvHead('')}
+V['tv-ready'] = () => `<div class="tvw center" style="justify-content:center;text-align:center">${tvHead('', { lobby: true })}
 <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2vw">
 <div class="tvt">Alle har fået et ord</div><div class="tvs">Start på 1000 point · −100 pr. forkert gæt · −1 pr. sekund · ${fmt(limitMs())} på uret</div>
 <button class="btn" data-a="go" style="font-size:2em">START NEDTÆLLING</button></div></div>`;
 
 V['tv-play'] = () => { const ps = part(), np = performance.now();
-  return `<div class="tvw">${tvHead('Runde ' + round())}<div class="tvh"><div class="tvt" id="tvclock">${fmt(limitMs())}</div><div class="tvs">${ps.filter(u => playOf(u)?.done).length} af ${ps.length} er færdige</div></div>
+  return `<div class="tvw">${tvHead('Runde ' + round(), { lobby: true })}<div class="tvh"><div class="tvt" id="tvclock">${fmt(limitMs())}</div><div class="tvs">${ps.filter(u => playOf(u)?.done).length} af ${ps.length} er færdige</div></div>
   <div class="grid">${ps.map(u => { const p = playOf(u), n = guessesOf(u).length;
     return `<div class="pc${p?.done ? (p.ok ? ' ok' : ' fail') : ''}${(flashUntil[u] || 0) > np ? ' flash' : ''}"><h3><span>${who(u)}</span><span style="color:var(--gold)">${p?.done ? p.sc : n + '/6'}</span></h3>${miniBoard(u)}<div class="mut" style="font-size:.85em">Ord fra ${who(giverOf(u))}</div></div>`; }).join('')}</div></div>
   <div class="over" id="cd"><div><div class="l">Gør jer klar…</div><div class="n" id="cdn"></div></div></div>`; };
 
 V['tv-results'] = () => `<div class="tvw">${tvHead('Runde ' + round())}
 <div class="tvh"><div class="tvt" id="rtitle">Og resultaterne er…</div>
-<div class="bar" id="rbtns" style="visibility:hidden"><button class="btn" data-a="again">Ny runde</button><button class="btn ghost" data-a="tolobby">Til lobbyen</button></div></div>
+<div class="bar" id="rbtns"><button class="btn" data-a="again">Ny runde</button><button class="btn ghost" data-a="tolobby">Til lobbyen</button></div></div>
 <div class="res"><div class="podium" id="pod"></div><div><div class="lb" id="lb"></div><div class="awards" id="aw"></div></div></div></div>`;
 M['tv-results'] = () => { const k = code + ':' + round(); resKey = k; clearNews(); reveal(k); };
 
@@ -517,7 +524,6 @@ async function reveal(key) {
   const aw = awards();
   $('#aw').innerHTML = aw.map(([i, t, d]) => `<div class="aw"><div class="ai">${i}</div><b>${t}</b><span>${d}</span></div>`).join('');
   $('#aw').classList.add('show');
-  $('#rbtns').style.visibility = 'visible';
   Snd.music('lobby');
 }
 
@@ -575,7 +581,9 @@ async function hostAuto() {
   if (!isHost() || autoBusy) return;
   const ph = G.phase, ps = part();
   let patch = null;
-  if (ph === 'words' && ps.length >= 2 && ps.every(u => wordOf(u))) patch = { phase: 'assign', order: shuffle(ps), turn: 0 };
+  const late = ph === 'words' ? Object.keys(players()).filter(u => !G.part?.[u] && players()[u].on !== false) : [];
+  if (late.length) patch = Object.fromEntries(late.map(u => ['part/' + u, true]));
+  else if (ph === 'words' && ps.length >= 2 && ps.every(u => wordOf(u))) patch = { phase: 'assign', order: shuffle(ps), turn: 0 };
   else if (ph === 'assign') { const o = order(), a = amap(); if (o.length && o.every(u => a[u])) patch = { phase: 'ready' }; }
   else if (ph === 'play' && G.startAt) {
     const allDone = ps.every(u => playOf(u)?.done);
@@ -756,7 +764,15 @@ const ACT = {
   },
   start() { newRound(); },
   again() { newRound(); },
-  tolobby() { update(gref(), { phase: 'lobby' }); },
+  tolobby() {
+    if (G.phase !== 'results' && G.phase !== 'lobby' && performance.now() - lobbyArm > 4000) {
+      lobbyArm = performance.now(); const b = $('#lobbyb'); if (b) b.textContent = 'Afbryd runden? Klik igen';
+      setTimeout(() => { const b2 = $('#lobbyb'); if (b2 && performance.now() - lobbyArm >= 4000) b2.textContent = 'Til lobbyen'; }, 4050);
+      return;
+    }
+    lobbyArm = 0; Snd.play('whoosh');
+    update(gref(), { phase: 'lobby', startAt: null, resAt: null });
+  },
   go() { lastCd = null; update(gref(), { phase: 'play', startAt: now() + COUNTDOWN }); },
   kick(u) {
     if (!['lobby', 'words'].includes(G.phase)) { toast('Spillere kan kun fjernes i lobbyen eller mens ordene skrives.'); return; }
